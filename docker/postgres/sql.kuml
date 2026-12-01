@@ -1,0 +1,310 @@
+// IDEF1X-модель схемы магазина для kUML.
+// Рендер: kuml render idef1x-shop.kuml.kts
+//
+// Как документ отображён в DSL:
+// - независимая сущность — свой PK, углы прямые (weak = false);
+// - зависимая — PK целиком или частично унаследован, углы скруглены (weak = true);
+// - идентифицирующая связь — сплошная линия, RelationshipKind.IDENTIFYING,
+//   унаследованный ключ объявлен primaryKey и стоит над чертой;
+// - неидентифицирующая — пунктир, FK под чертой;
+// - мощность по умолчанию «ноль, один или много» — без буквы (ZERO_MANY);
+//   Z — «ноль или один» (UNIQUE либо PK из одного FK);
+//   ромб у родителя — необязательный родитель (FK допускает NULL);
+// - имена сущностей в единственном числе, имя связи — глагол со стороны родителя.
+//
+// kUML помечает ключ над чертой маркером PK, а не (FK). Буквы (AK) он не пишет:
+// уникальный неключевой атрибут получает маркер U.
+// Category объявлена первой: её id равен entity_0, на него ссылается parent_id.
+//
+// В DDL нет внешних ключей у SUPPLY_CHANGE_LOG и у supplier_id/product_id
+// в SUPPLIES_AUDIT. Связи для них не нарисованы: в IDEF1X внешний ключ
+// появляется только вместе с отношением.
+// Nullable-колонки оставлены как в SQL. Строгий IDEF1X запрещает NULL
+// у атрибута («правило необращения в ноль»).
+
+ermModel("Магазин") {
+    val category =
+        entity("Category") {
+            attribute(name = "category_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false)
+            attribute(
+                name = "parent_id",
+                type = ErmDataType.Integer(),
+                nullable = true,
+                foreignKey = ErmForeignKey(targetEntityId = "entity_0", onDelete = ReferentialAction.SET_NULL),
+            )
+            attribute(name = "name", type = ErmDataType.Varchar(255), nullable = false)
+        }
+
+    val customer =
+        entity("Customer") {
+            attribute(name = "customer_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false)
+            attribute(name = "name", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "address", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "phone", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "email", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "inn", type = ErmDataType.Varchar(255), nullable = false, unique = true)
+            attribute(name = "is_active", type = ErmDataType.Boolean, nullable = false, default = "TRUE")
+            attribute(name = "created_at", type = ErmDataType.Timestamp(), nullable = false, default = "now()")
+        }
+
+    val supplier =
+        entity("Supplier") {
+            attribute(name = "supplier_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false)
+            attribute(name = "name", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "address", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "phone", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "email", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "inn", type = ErmDataType.Varchar(255), nullable = false, unique = true)
+            attribute(name = "is_active", type = ErmDataType.Boolean, nullable = false, default = "TRUE")
+        }
+
+    val store =
+        entity("Store") {
+            attribute(name = "store_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false)
+            attribute(name = "name", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "address", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "phone", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "email", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "is_active", type = ErmDataType.Boolean, nullable = false, default = "TRUE")
+        }
+
+    val product =
+        entity("Product") {
+            attribute(name = "product_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false)
+            foreignKey(name = "category_id", references = category, nullable = false, onDelete = ReferentialAction.RESTRICT)
+            attribute(name = "name", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "unit", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "barcode", type = ErmDataType.Varchar(255), nullable = false, unique = true)
+            attribute(name = "shelf_life_days", type = ErmDataType.Integer(), nullable = false)
+            attribute(name = "is_active", type = ErmDataType.Boolean, nullable = false, default = "TRUE")
+            attribute(name = "created_at", type = ErmDataType.Timestamp(), nullable = false, default = "now()")
+            check(expression = "name ~ '^[[:upper:]]'", name = "chk_products_name_capital")
+        }
+
+    val order =
+        entity("Order") {
+            attribute(name = "order_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false)
+            foreignKey(name = "customer_id", references = customer, nullable = false, onDelete = ReferentialAction.RESTRICT)
+            foreignKey(name = "store_id", references = store, nullable = false, onDelete = ReferentialAction.RESTRICT)
+            attribute(name = "order_date", type = ErmDataType.Date, nullable = false)
+            attribute(name = "total_sum", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "discount_pct", type = ErmDataType.Decimal(precision = 10, scale = 2), default = "0")
+            attribute(name = "discount_amount", type = ErmDataType.Decimal(precision = 10, scale = 2), default = "0")
+        }
+
+    val orderItem =
+        entity("OrderItem", weak = true) {
+            attribute(
+                name = "order_id",
+                type = ErmDataType.Integer(),
+                primaryKey = true,
+                nullable = false,
+                foreignKey = ErmForeignKey(targetEntityId = order, onDelete = ReferentialAction.RESTRICT),
+            )
+            attribute(
+                name = "product_id",
+                type = ErmDataType.Integer(),
+                primaryKey = true,
+                nullable = false,
+                foreignKey = ErmForeignKey(targetEntityId = product, onDelete = ReferentialAction.RESTRICT),
+            )
+            attribute(name = "quantity", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "price", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "discount_pct", type = ErmDataType.Decimal(precision = 10, scale = 2), default = "0")
+        }
+
+    val priceHistory =
+        entity("ProductPrice") {
+            attribute(name = "price_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false)
+            foreignKey(name = "product_id", references = product, nullable = false, onDelete = ReferentialAction.RESTRICT)
+            foreignKey(name = "supplier_id", references = supplier, nullable = false, onDelete = ReferentialAction.RESTRICT)
+            attribute(name = "price", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "valid_from", type = ErmDataType.Date, nullable = false)
+            attribute(name = "valid_to", type = ErmDataType.Date)
+        }
+
+    val discountRule =
+        entity("DiscountRule") {
+            attribute(name = "rule_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false)
+            attribute(
+                name = "customer_id",
+                type = ErmDataType.Integer(),
+                nullable = false,
+                unique = true,
+                foreignKey = ErmForeignKey(targetEntityId = customer, onDelete = ReferentialAction.RESTRICT),
+            )
+            attribute(name = "discount_pct", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false, default = "0")
+            attribute(name = "valid_from", type = ErmDataType.Date, nullable = false)
+            attribute(name = "valid_to", type = ErmDataType.Date)
+            attribute(name = "is_active", type = ErmDataType.Boolean, nullable = false, default = "TRUE")
+        }
+
+    val supply =
+        entity("Supply") {
+            attribute(name = "supply_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false)
+            foreignKey(name = "supplier_id", references = supplier, nullable = false, onDelete = ReferentialAction.RESTRICT)
+            foreignKey(name = "product_id", references = product, nullable = false, onDelete = ReferentialAction.RESTRICT)
+            attribute(name = "quantity", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "price_per_unit", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "supply_date", type = ErmDataType.Date, nullable = false)
+            attribute(name = "expiry_date", type = ErmDataType.Date)
+            attribute(name = "document_number", type = ErmDataType.Varchar(255), nullable = false)
+        }
+
+    val supplyAudit =
+        entity("SupplyAudit") {
+            attribute(name = "audit_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false, autoIncrement = true)
+            foreignKey(name = "supply_id", references = supply, nullable = true, onDelete = ReferentialAction.SET_NULL)
+            attribute(name = "supplier_id", type = ErmDataType.Integer(), nullable = false)
+            attribute(name = "product_id", type = ErmDataType.Integer(), nullable = false)
+            attribute(name = "quantity", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "price_per_unit", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "supply_date", type = ErmDataType.Date, nullable = false)
+            attribute(name = "expiry_date", type = ErmDataType.Date)
+            attribute(name = "document_number", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "operation", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "changed_by", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "changed_at", type = ErmDataType.Timestamp(), nullable = false, default = "now()")
+        }
+
+    val warehouseStock =
+        entity("WarehouseStock", weak = true) {
+            attribute(
+                name = "product_id",
+                type = ErmDataType.Integer(),
+                primaryKey = true,
+                nullable = false,
+                foreignKey = ErmForeignKey(targetEntityId = product, onDelete = ReferentialAction.RESTRICT),
+            )
+            attribute(name = "quantity", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "last_updated", type = ErmDataType.Timestamp(), nullable = false, default = "now()")
+        }
+
+    val planStock =
+        entity("PlanStock", weak = true) {
+            attribute(
+                name = "product_id",
+                type = ErmDataType.Integer(),
+                primaryKey = true,
+                nullable = false,
+                foreignKey = ErmForeignKey(targetEntityId = product, onDelete = ReferentialAction.RESTRICT),
+            )
+            attribute(name = "plan_qty", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false, default = "0")
+        }
+
+    val storeStock =
+        entity("StoreStock", weak = true) {
+            attribute(
+                name = "product_id",
+                type = ErmDataType.Integer(),
+                primaryKey = true,
+                nullable = false,
+                foreignKey = ErmForeignKey(targetEntityId = product, onDelete = ReferentialAction.RESTRICT),
+            )
+            attribute(
+                name = "store_id",
+                type = ErmDataType.Integer(),
+                primaryKey = true,
+                nullable = false,
+                foreignKey = ErmForeignKey(targetEntityId = store, onDelete = ReferentialAction.RESTRICT),
+            )
+            attribute(name = "quantity", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "last_updated", type = ErmDataType.Timestamp(), nullable = false, default = "now()")
+        }
+
+    val movement =
+        entity("Movement") {
+            attribute(name = "movement_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false)
+            foreignKey(name = "product_id", references = product, nullable = false, onDelete = ReferentialAction.RESTRICT)
+            foreignKey(name = "store_id", references = store, nullable = false, onDelete = ReferentialAction.RESTRICT)
+            attribute(name = "movement_type", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "quantity", type = ErmDataType.Decimal(precision = 10, scale = 2), nullable = false)
+            attribute(name = "movement_date", type = ErmDataType.Date, nullable = false)
+            attribute(name = "document_number", type = ErmDataType.Varchar(255), nullable = false)
+        }
+
+    entity("SupplyChangeLog") {
+        attribute(name = "log_id", type = ErmDataType.Integer(), primaryKey = true, nullable = false, autoIncrement = true)
+        attribute(name = "supply_id", type = ErmDataType.Integer())
+        attribute(name = "supplier_id", type = ErmDataType.Integer())
+        attribute(name = "product_id", type = ErmDataType.Integer())
+        attribute(name = "quantity", type = ErmDataType.Decimal(precision = 10, scale = 2))
+        attribute(name = "price_per_unit", type = ErmDataType.Decimal(precision = 10, scale = 2))
+        attribute(name = "supply_date", type = ErmDataType.Date)
+        attribute(name = "expiry_date", type = ErmDataType.Date)
+        attribute(name = "document_number", type = ErmDataType.Varchar(255))
+        attribute(name = "operation", type = ErmDataType.Varchar(255), nullable = false)
+        attribute(name = "changed_by", type = ErmDataType.Varchar(255), nullable = false, default = "CURRENT_USER")
+        attribute(name = "changed_at", type = ErmDataType.Timestamp(), nullable = false, default = "now()")
+    }
+
+    val purchaseReport =
+        entity("CustomerPurchaseReport", weak = true) {
+            attribute(
+                name = "customer_id",
+                type = ErmDataType.Integer(),
+                primaryKey = true,
+                nullable = false,
+                foreignKey = ErmForeignKey(targetEntityId = customer, onDelete = ReferentialAction.RESTRICT),
+            )
+            attribute(name = "customer_name", type = ErmDataType.Varchar(255), nullable = false)
+            attribute(name = "orders_count", type = ErmDataType.Integer(), nullable = false, default = "0")
+            attribute(name = "total_purchases", type = ErmDataType.Decimal(precision = 12, scale = 2), nullable = false, default = "0")
+            attribute(name = "avg_order_sum", type = ErmDataType.Decimal(precision = 12, scale = 2), nullable = false, default = "0")
+            attribute(name = "first_order_date", type = ErmDataType.Date)
+            attribute(name = "last_order_date", type = ErmDataType.Date)
+            attribute(name = "generated_at", type = ErmDataType.Timestamp(), nullable = false, default = "now()")
+        }
+
+    relationship(
+        from = category,
+        to = category,
+        name = "includes",
+        sourceCardinality = Cardinality.ZERO_ONE,
+        sourceRole = "parent",
+        targetRole = "child",
+    )
+    relationship(from = category, to = product, name = "classifies")
+    relationship(from = customer, to = order, name = "places")
+    relationship(from = store, to = order, name = "fulfills")
+    relationship(from = order, to = orderItem, name = "contains", kind = RelationshipKind.IDENTIFYING)
+    relationship(from = product, to = orderItem, name = "is ordered as", kind = RelationshipKind.IDENTIFYING)
+    relationship(from = product, to = priceHistory, name = "is priced by")
+    relationship(from = supplier, to = priceHistory, name = "quotes")
+    relationship(from = customer, to = discountRule, name = "gets", targetCardinality = Cardinality.ZERO_ONE)
+    relationship(from = supplier, to = supply, name = "delivers")
+    relationship(from = product, to = supply, name = "is supplied as")
+    relationship(
+        from = supply,
+        to = supplyAudit,
+        name = "is audited by",
+        sourceCardinality = Cardinality.ZERO_ONE,
+    )
+    relationship(
+        from = product,
+        to = warehouseStock,
+        name = "is stocked as",
+        kind = RelationshipKind.IDENTIFYING,
+        targetCardinality = Cardinality.ZERO_ONE,
+    )
+    relationship(
+        from = product,
+        to = planStock,
+        name = "is planned as",
+        kind = RelationshipKind.IDENTIFYING,
+        targetCardinality = Cardinality.ZERO_ONE,
+    )
+    relationship(from = product, to = storeStock, name = "is held as", kind = RelationshipKind.IDENTIFYING)
+    relationship(from = store, to = storeStock, name = "holds", kind = RelationshipKind.IDENTIFYING)
+    relationship(from = product, to = movement, name = "is moved as")
+    relationship(from = store, to = movement, name = "records")
+    relationship(
+        from = customer,
+        to = purchaseReport,
+        name = "is summarized as",
+        kind = RelationshipKind.IDENTIFYING,
+        targetCardinality = Cardinality.ZERO_ONE,
+    )
+
+    diagram(name = "IDEF1X", notation = ErmNotation.IDEF1X, showIndexes = true)
+}
