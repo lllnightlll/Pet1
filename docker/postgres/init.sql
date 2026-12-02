@@ -232,6 +232,28 @@ ALTER TABLE PRODUCT_PRICE_HISTORY
 
 
 
+-------------------------------------------------TRIGGERS-------------------------------------------------
+
+CREATE OR REPLACE FUNCTION trg_products_name_capital()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.name !~ '^[[:upper:]]' THEN
+        RAISE EXCEPTION 'Название товара должно начинаться с заглавной буквы: %', NEW.name;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_products_name_capital ON PRODUCTS;
+CREATE TRIGGER trg_products_name_capital
+BEFORE INSERT OR UPDATE OF name ON PRODUCTS
+FOR EACH ROW
+EXECUTE FUNCTION trg_products_name_capital();
+
+
+
 -------------------------------------------------SUPPLY_CHANGE_LOG-------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS SUPPLY_CHANGE_LOG (
