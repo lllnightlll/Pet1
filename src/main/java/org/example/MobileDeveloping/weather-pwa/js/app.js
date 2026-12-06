@@ -16,8 +16,8 @@ class WeatherConfig {
     static ERROR_MESSAGE = 'Error loading';
     static LOADING_MESSAGE = 'Loading...';
     static CACHE_WARNING_MESSAGE = 'Showing cached data';
-    static ONLINE_TEXT = 'Online';
-    static OFFLINE_TEXT = 'Offline';
+    static ONLINE_TEXT = '🟢 Онлайн';
+    static OFFLINE_TEXT = '🔴 Офлайн';
     static ONLINE_CLASS = 'network-online';
     static OFFLINE_CLASS = 'network-offline';
     static ABORT_ERROR_NAME = 'AbortError';
@@ -70,6 +70,10 @@ class WeatherConfig {
     static SHAKE_PERMISSION_DENIED = 'Motion permission denied';
     static SHAKE_UNSUPPORTED = 'Device motion is not supported';
     static SHUFFLE_CITIES = ['London', 'Paris', 'Tokyo', 'Berlin', 'Rome', 'Madrid', 'Oslo', 'Helsinki'];
+
+    static ABOUT_BUTTON_ID = 'about-button';
+    static ABOUT_DIALOG_ID = 'about-dialog';
+    static ABOUT_CLOSE_BUTTON_ID = 'about-close-button';
 
     static CRYPTO_DB_NAME = 'security-test';
     static CRYPTO_DB_VERSION = 1;
@@ -224,6 +228,42 @@ class DeviceGeolocation {
     }
 }
 
+/**
+ * Модалка «О приложении» на нативном <dialog>.
+ * showModal() сам ловит фокус внутри и закрывает по Escape;
+ * на close возвращаем фокус на кнопку открытия.
+ */
+class AboutDialog {
+    /**
+     * @param {{openButton: HTMLButtonElement, dialog: HTMLDialogElement, closeButton: HTMLButtonElement}} elements
+     */
+    constructor({ openButton, dialog, closeButton }) {
+        this.openButton = openButton;
+        this.dialog = dialog;
+        this.closeButton = closeButton;
+
+        this.openButton.addEventListener('click', () => {
+            this.open();
+        });
+        this.closeButton.addEventListener('click', () => {
+            this.close();
+        });
+        this.dialog.addEventListener('close', () => {
+            this.openButton.focus();
+        });
+    }
+
+    open() {
+        this.dialog.showModal();
+    }
+
+    close() {
+        if (this.dialog.open) {
+            this.dialog.close();
+        }
+    }
+}
+
 class WeatherView {
     constructor(placeElementId, temperatureElementId, warningElementId, geoWarningElementId) {
         this.placeElement = document.getElementById(placeElementId);
@@ -345,6 +385,12 @@ class WeatherApp {
                 console.error('Weather crypto demo failed', error);
                 this.restoreCache();
             });
+
+        this.aboutDialog = new AboutDialog({
+            openButton: document.getElementById(WeatherConfig.ABOUT_BUTTON_ID),
+            dialog: document.getElementById(WeatherConfig.ABOUT_DIALOG_ID),
+            closeButton: document.getElementById(WeatherConfig.ABOUT_CLOSE_BUTTON_ID)
+        });
 
         this.cameraCapture = new CameraCapture({
             fileInput: document.getElementById(WeatherConfig.PHOTO_FILE_INPUT_ID),

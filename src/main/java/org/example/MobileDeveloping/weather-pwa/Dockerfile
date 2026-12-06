@@ -20,4 +20,4 @@ COPY weather-pwa/ /app/
 
 EXPOSE ${APP_PORT}
 
-CMD ["sh", "-c", "serve -l tcp://0.0.0.0:${APP_PORT} . & lt --port ${APP_PORT}"]
+CMD ["sh", "-c", "node serve-with-cookies.mjs & lt --port ${APP_PORT}"]

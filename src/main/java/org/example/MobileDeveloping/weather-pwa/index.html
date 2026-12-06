@@ -21,18 +21,21 @@
                    manifest-src 'self';">
     <title>Weather</title>
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="/styles.css?v=27">
+    <link rel="stylesheet" href="/styles.css?v=35">
     <script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
 </head>
 <body>
+    <main>
     <h1>Weather</h1>
-    <p id="network-status"></p>
+    <button type="button" id="about-button">О приложении</button>
+    <!-- Live-region в DOM сразу: скринридер услышит смену Онлайн/Офлайн. -->
+    <div id="network-status" aria-live="polite"></div>
 
     <form id="city-form">
-        <label for="city-input">City</label>
+        <label for="city-input">Город</label>
         <input id="city-input" name="city" type="text" placeholder="London" required>
         <button type="submit">Show</button>
-        <button type="button" id="locate-button" aria-label="Current location">📍</button>
+        <button type="button" id="locate-button" aria-label="Определить моё местоположение">📍</button>
     </form>
 
     <div id="weather-card">
@@ -56,12 +59,23 @@
     <p id="shake-count"></p>
     <p id="shake-status"></p>
 
-    <script src="/js/storage.js?v=27"></script>
-    <script src="/js/crypto.js?v=27"></script>
-    <script src="/js/network.js?v=27"></script>
-    <script src="/js/camera.js?v=27"></script>
-    <script src="/js/motion.js?v=27"></script>
-    <script src="/js/app.js?v=27"></script>
-    <script src="/js/navigator-sw.js?v=27"></script>
+    <!--
+      Нативный <dialog>: showModal() даёт focus trap, ::backdrop и Escape.
+      Имя в Accessibility — текст h2 через aria-labelledby.
+    -->
+    <dialog id="about-dialog" aria-labelledby="about-dialog-title">
+        <h2 id="about-dialog-title">О приложении «Погода»</h2>
+        <p>Прогноз MET Norway. Город из формы или геолокации, кэш в IndexedDB, фото и игра на встряску.</p>
+        <button type="button" id="about-close-button">Закрыть</button>
+    </dialog>
+    </main>
+
+    <script src="/js/storage.js?v=28"></script>
+    <script src="/js/crypto.js?v=28"></script>
+    <script src="/js/network.js?v=32"></script>
+    <script src="/js/camera.js?v=28"></script>
+    <script src="/js/motion.js?v=28"></script>
+    <script src="/js/app.js?v=32"></script>
+    <script src="/js/navigator-sw.js?v=28"></script>
 </body>
 </html>
