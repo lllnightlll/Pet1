@@ -31,6 +31,7 @@ dependencies {
 
     implementation("com.zaxxer:HikariCP:$hikariVersion")
     implementation("org.postgresql:postgresql:$postgresqlVersion")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 }
 
 application {
@@ -57,4 +58,30 @@ sourceSets {
 tasks.named<JavaExec>("run") {
     workingDir = rootProject.projectDir
     maxHeapSize = "2g"
+}
+
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
+    exclude("**/DataBaseApp.kt")
+    exclude("**/config/**")
+    exclude("**/api/**")
+    exclude("**/data/**")
+}
+
+tasks.register<JavaExec>("runLab6") {
+    group = "application"
+    description = "Run src/main/kotlin/app/lab6.kt"
+    dependsOn("compileKotlin")
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("lab6.Lab6Kt")
+    workingDir = rootProject.projectDir
+}
+
+tasks.register<JavaExec>("runLab7") {
+    group = "application"
+    description = "Run src/main/kotlin/app/lab7.kt"
+    dependsOn("compileKotlin")
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("lab7.Lab7Kt")
+    workingDir = rootProject.projectDir
+    standardInput = System.`in`
 }
